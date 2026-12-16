@@ -803,7 +803,7 @@ void tek440x_state::fpu_w(offs_t offset, u16 data)
 		case 6:
 			LOGMASKED(LOG_FPU_WR, "fpu_w: broadcast slave 0x%04x\n", data);
 			m_fpu_finished = false;
-			m_fpu->slow_write(data);
+			m_fpu->slow_write_id(data);
 			break;
 		case 7:
 			break;
@@ -831,17 +831,11 @@ u16 tek440x_state::fpu_r(offs_t offset)
 			break;
 
 		case 4:
-			if (!machine().side_effects_disabled() && m_fpu_finished)
+			if (!machine().side_effects_disabled() )
 			{
 				result = m_fpu->slow_status();
-				LOGMASKED(LOG_FPU_RD, "fpu_r: status = 0x%04x\n", result);
-			}
-			else
-			{
-				LOGMASKED(LOG_FPU_RD, "fpu_r: status = BUSY\n");
 
-				// page 2.1.72   FPC.pal:   IF (/Wr*FPSel) /D.15 = /FP.15*/Busy
-				result = 0x8000;
+				LOGMASKED(LOG_FPU_RD, "fpu_r: status = 0x%04x\n", result);
 			}
 			break;
 		default:
