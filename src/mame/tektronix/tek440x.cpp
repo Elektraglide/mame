@@ -801,7 +801,8 @@ void tek440x_state::fpu_w(offs_t offset, u16 data)
 		case 6:
 			LOGMASKED(LOG_FPU_WR, "fpu_w: broadcast slave 0x%04x\n", data);
 			m_fpu_finished = false;
-			m_fpu->slow_write_id(data);
+			m_fpu->slow_write(data);
+	//		m_fpu->slow_write_id(data);
 			break;
 		case 7:
 			break;
