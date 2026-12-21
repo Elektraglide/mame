@@ -833,6 +833,8 @@ u16 tek440x_state::fpu_r(offs_t offset)
 			if (!machine().side_effects_disabled() )
 			{
 				result = m_fpu->slow_status();
+				if (m_fpu_finished == 0)
+					result |= 0x8000;
 
 				LOGMASKED(LOG_FPU_RD, "fpu_r: status = 0x%04x\n", result);
 			}
@@ -840,6 +842,8 @@ u16 tek440x_state::fpu_r(offs_t offset)
 		default:
 			break;
 	}
+
+	LOGMASKED(LOG_FPU_RD, "fpu_r:  %08x => 0x%04x\n", offset, result);
 
 	return result;
 }
