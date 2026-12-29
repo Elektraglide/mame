@@ -412,7 +412,7 @@ void ns32081_device_base::execute()
 			m_op[2].value = unmasked_fsr << 16;
 
 			// retains TT flags
-			m_fsr = fsr;
+			m_fsr = unmasked_fsr;
 
 			m_tcy = 13;
 			break;
