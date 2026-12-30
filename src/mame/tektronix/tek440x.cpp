@@ -814,35 +814,32 @@ void tek440x_state::fpu_w(offs_t offset, u16 data)
 u16 tek440x_state::fpu_r(offs_t offset)
 {
 	u16 result = 0;
-	switch (offset)
+
+	if (!machine().side_effects_disabled())
 	{
-		case 2:
-		case 3:
-			if (!machine().side_effects_disabled())
-			{
+		switch (offset)
+		{
+			case 2:
+			case 3:
 				result = m_fpu->slow_read();
-			}
-			else
-			{
-				// page 2.1.72   FPC.pal:   IF (/Wr*FPSel) /D.15 = /FP.15*/Busy
-				result = 0x8000;
-			}
-			break;
+				break;
 
-		case 4:
-			if (!machine().side_effects_disabled() )
-			{
-				result = m_fpu->slow_status();
-				if (m_fpu_finished == 0)
-					result |= 0x8000;
-
-				LOGMASKED(LOG_FPU_RD, "fpu_r: status = 0x%04x\n", result);
-			}
-			break;
-		default:
-			break;
+			case 4:
+				if (m_fpu_finished)
+				{
+					result = m_fpu->slow_status();
+					LOGMASKED(LOG_FPU_RD, "fpu_r: status = 0x%04x\n", result);
+				}
+				else
+				{
+					result = 0x8000;
+				}
+				break;
+			default:
+				break;
+		}
 	}
-
+	
 	LOGMASKED(LOG_FPU_RD, "fpu_r:  %08x => 0x%04x\n", offset, result);
 
 	return result;
