@@ -106,6 +106,11 @@ void ns32081_device_base::state_add(device_state_interface &parent, int &index)
 
 template <typename T> T ns32081_device_base::read()
 {
+
+	// not before operation has completed
+	if (!m_complete->remaining().is_never())
+		return 0;
+
 	if (m_state == RESULT && m_op[2].issued < m_op[2].expected)
 	{
 		T const data = m_op[2].value >> (m_op[2].issued * 8);
