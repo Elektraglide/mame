@@ -190,7 +190,7 @@ public:
 		m_kb_tdata(true),
 		m_kb_rclamp(false),
 		m_kb_loop(false),
-		m_fpu_finished(false),
+		m_FPBusy(false),
 		m_videocntl(0),
 		m_mouse(0),
 		m_mouse_btns(0),
@@ -314,7 +314,7 @@ private:
 	bool m_kb_rclamp;
 	bool m_kb_loop;
 
-	bool m_fpu_finished;
+	bool m_FPBusy;
 
 	u16 m_videobase_offset;
 	u8 m_videocntl;
@@ -366,7 +366,7 @@ void tek440x_state::machine_start()
 	save_item(NAME(m_vint_enable));
 	save_item(NAME(m_diag));
 
-	save_item(NAME(m_fpu_finished));
+	save_item(NAME(m_FPBusy));
 	save_item(NAME(m_printer_pc));
 
 	save_item(NAME(m_mouse));
@@ -780,29 +780,47 @@ void tek440x_state::fpu_finished(int val)
 	if (val == 0)
 	{
 		LOGMASKED(LOG_FPU_FINISH, "fpu_finished\n");
-		m_fpu_finished = true;
+		m_FPBusy = false;
 	}
 }
+
+static bool is_operation_write,is_FSR_cmd;
 
 void tek440x_state::fpu_w(offs_t offset, u16 data)
 {
 	LOGMASKED(LOG_FPU_WR, "fpu_w:  %08x <= 0x%04x\n", offset, data);
 
 	// page 2.1-72  AD.02,AD.03 drive ST0,ST1 of 32081
+
+	// 0x1472a and 0x1476a shows executing SFSR and expecting loword in D0 be correct and to NOT need swapping..
+	// all other operand writes and result reads are swapped... WTF
 	switch (offset)
 	{
+		static u16 loword,hiword;
+		
 		// latches opcode.w, arg1.l, arg2.l
 		case 2:
+			if (is_operation_write)
+			{
+				is_FSR_cmd = is_FSR_cmd && ((data == 0x3342) || (data == 0x0b42));
+				is_operation_write = false;
+			}
+			loword = data;
+			m_fpu->slow_write(loword);
+			break;
 		case 3:
-			m_fpu->slow_write(data);
+			hiword = data;
+			m_fpu->slow_write(hiword);
 			break;
 
 		// broadcast slave id  (0xbe or 0x3e)
 		case 6:
 			LOGMASKED(LOG_FPU_WR, "fpu_w: broadcast slave 0x%04x\n", data);
-			m_fpu_finished = false;
+			m_FPBusy = true;
 	//		m_fpu->slow_write(data);
 			m_fpu->slow_write_id(data);
+			is_operation_write = true;
+			is_FSR_cmd = (data == 0x3e);
 			break;
 		case 7:
 			break;
@@ -817,18 +835,25 @@ u16 tek440x_state::fpu_r(offs_t offset)
 
 	if (!machine().side_effects_disabled())
 	{
+		static u16 loword,hiword;
 		switch (offset)
 		{
 			case 2:
+				loword = m_fpu->slow_read();
+				result = loword;
+				break;
 			case 3:
-				result = m_fpu->slow_read();
+				hiword = m_fpu->slow_read();
+				result = hiword;
 				break;
 
 			case 4:
-				if (m_fpu_finished)
+				// 0x1476a writes a SFSR and immediately reads status *before* SPC has strobed
+				// so we allow SFSR reading immediately
+					
+				if (m_FPBusy == false || is_FSR_cmd)
 				{
 					result = m_fpu->slow_status();
-					LOGMASKED(LOG_FPU_RD, "fpu_r: status = 0x%04x\n", result);
 				}
 				else
 				{
