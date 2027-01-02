@@ -358,7 +358,7 @@ void ns32081_device_base::execute()
 			//      gen
 			//      read.D
 			
-			m_fsr = u16(m_op[0].value) >> 0;
+			m_fsr = (m_op[0].value);
 
 			switch (m_fsr & FSR_RM)
 			{
@@ -417,7 +417,7 @@ void ns32081_device_base::execute()
 			// SFSR dest
 			//      gen
 			//      write.D
-			m_op[2].value = fsr << 0;
+			m_op[2].value = u16(fsr);	// FIXME: failed to preserve SWF bits
 
 			// retains TT flags
 			m_fsr = fsr;
