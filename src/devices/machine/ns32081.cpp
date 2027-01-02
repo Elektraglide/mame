@@ -316,6 +316,8 @@ bool ns32081_device_base::decode(u8 const idbyte, u16 const opword)
 void ns32081_device_base::execute()
 {
 	u32 const fsr = m_fsr;
+	
+	// not lfsr or sfsr but handled in switch
 	m_fsr &= ~FSR_TT;
 
 	softfloat_exceptionFlags = 0;
@@ -407,6 +409,9 @@ void ns32081_device_base::execute()
 			//      gen
 			//      write.D
 			m_op[2].value = fsr;
+
+			// retains TT flags
+			m_fsr = fsr;
 
 			m_tcy = 13;
 			break;
