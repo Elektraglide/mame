@@ -838,13 +838,15 @@ u16 tek440x_state::fpu_r(offs_t offset)
 		static u16 loword,hiword;
 		switch (offset)
 		{
+			// just for reading SFR, relies on reading loword before SFR is ready to get 0x0000..
+			// then reading hiword which fetches the SFR loword which is now ready..
 			case 2:
 				loword = m_fpu->slow_read();
-				result = loword;
+				hiword = m_fpu->slow_read();
+				result = is_FSR_cmd ? 0x0000 : loword;
 				break;
 			case 3:
-				hiword = m_fpu->slow_read();
-				result = hiword;
+				result = is_FSR_cmd ? loword : hiword;
 				break;
 
 			case 4:
